@@ -1,9 +1,9 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, BackHandler, Button, FlatList, Text, TextInput, View } from 'react-native';
-import { addEntry, listEntries } from '../db/ledger';
+import { addEntry, listEntries, reverseEntry } from '../db/ledger';
 
-type Entry = { id: string; amount_paise: number; created_at: string };
+type Entry = { id: string; amount_paise: number; created_at: string; reverses_id: string | null };
 type Props = { id: string; name: string; onBack: () => void };
 
 export default function CustomerDetail({ id, name, onBack }: Props) {
@@ -33,7 +33,7 @@ export default function CustomerDetail({ id, name, onBack }: Props) {
       Alert.alert('Enter a valid amount, like 50 or 50.50');
       return;
     }
-    if (saving.current) return; // stops double taps
+    if (saving.current) return;
     saving.current = true;
     try {
       await addEntry(db, id, sign * paise);
@@ -42,6 +42,17 @@ export default function CustomerDetail({ id, name, onBack }: Props) {
     } finally {
       saving.current = false;
     }
+  }
+
+  function undo(item: Entry) {
+    if (item.reverses_id || entries.some((e) => e.reverses_id === item.id)) {
+      Alert.alert('This entry cannot be undone');
+      return;
+    }
+    Alert.alert('Undo this entry?', '', [
+      { text: 'Cancel' },
+      { text: 'Undo', onPress: async () => { await reverseEntry(db, item.id); await load(); } },
+    ]);
   }
 
   const balance = entries.reduce((sum, e) => sum + e.amount_paise, 0);
@@ -66,8 +77,9 @@ export default function CustomerDetail({ id, name, onBack }: Props) {
         data={entries}
         keyExtractor={(e) => e.id}
         renderItem={({ item }) => (
-          <Text style={{ paddingVertical: 8, color: 'black' }}>
-            {new Date(item.created_at).toLocaleDateString()} {item.amount_paise > 0 ? 'Credit' : 'Payment'}: Rs{' '}
+          <Text onLongPress={() => undo(item)} style={{ paddingVertical: 8, color: 'black' }}>
+            {new Date(item.created_at).toLocaleDateString()}{' '}
+            {item.reverses_id ? 'Correction' : item.amount_paise > 0 ? 'Credit' : 'Payment'}: Rs{' '}
             {(Math.abs(item.amount_paise) / 100).toFixed(2)}
           </Text>
         )}
