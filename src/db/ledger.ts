@@ -26,3 +26,18 @@ export function listCustomers(db: SQLiteDatabase) {
      GROUP BY c.id ORDER BY balance DESC`
   );
 }
+
+export function listEntries(db: SQLiteDatabase, customerId: string) {
+  return db.getAllAsync<{ id: string; amount_paise: number; created_at: string; reverses_id: string | null }>(
+    'SELECT id, amount_paise, created_at, reverses_id FROM entries WHERE customer_id = ? ORDER BY created_at DESC',
+    customerId
+  );
+}
+
+export async function reverseEntry(db: SQLiteDatabase, entryId: string) {
+  await db.runAsync(
+    `INSERT INTO entries (id, customer_id, amount_paise, reverses_id, created_at)
+     SELECT ?, customer_id, -amount_paise, id, ? FROM entries WHERE id = ?`,
+    Crypto.randomUUID(), new Date().toISOString(), entryId
+  );
+}
