@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { Button, FlatList, Text, TextInput, View } from 'react-native';
+import Account from '../components/account';
 import CustomerDetail from '../components/customer-detail';
 import { addCustomer, listCustomers } from '../db/ledger';
 
@@ -46,6 +47,7 @@ export default function Home() {
         style={{ borderWidth: 1, borderColor: 'gray', padding: 12, marginBottom: 8, color: 'black' }}
       />
       <Button title="Add customer" onPress={save} />
+      <Account />
       <FlatList
         data={customers}
         keyExtractor={(c) => c.id}
