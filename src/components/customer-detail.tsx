@@ -2,7 +2,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, BackHandler, Button, FlatList, Text, TextInput, View } from 'react-native';
 import { addEntry, listEntries, reverseEntry } from '../db/ledger';
-
+import { toPaise } from '../utils/money';
 type Entry = { id: string; amount_paise: number; created_at: string; reverses_id: string | null };
 type Props = { id: string; name: string; onBack: () => void };
 
@@ -26,24 +26,22 @@ export default function CustomerDetail({ id, name, onBack }: Props) {
     return () => sub.remove();
   }, [onBack]);
 
-  async function save(sign: 1 | -1) {
-    const text = amount.trim();
-    const paise = Math.round(Number(text) * 100);
-    if (!/^\d+(\.\d{1,2})?$/.test(text) || paise === 0) {
-      Alert.alert('Enter a valid amount, like 50 or 50.50');
-      return;
-    }
-    if (saving.current) return;
-    saving.current = true;
-    try {
-      await addEntry(db, id, sign * paise);
-      setAmount('');
-      await load();
-    } finally {
-      saving.current = false;
-    }
+ async function save(sign: 1 | -1) {
+  const paise = toPaise(amount);
+  if (paise === null) {
+    Alert.alert('Enter a valid amount, like 50 or 50.50');
+    return;
   }
-
+  if (saving.current) return;
+  saving.current = true;
+  try {
+    await addEntry(db, id, sign * paise);
+    setAmount('');
+    await load();
+  } finally {
+    saving.current = false;
+  }
+}
   function undo(item: Entry) {
     if (item.reverses_id || entries.some((e) => e.reverses_id === item.id)) {
       Alert.alert('This entry cannot be undone');
