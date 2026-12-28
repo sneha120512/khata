@@ -47,7 +47,7 @@ export default function Home() {
         style={{ borderWidth: 1, borderColor: 'gray', padding: 12, marginBottom: 8, color: 'black' }}
       />
       <Button title="Add customer" onPress={save} />
-      <Account />
+      <Account onSynced={load} version={customers.length} />
       <FlatList
         data={customers}
         keyExtractor={(c) => c.id}
