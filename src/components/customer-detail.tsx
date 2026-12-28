@@ -1,8 +1,9 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, BackHandler, Button, FlatList, Text, TextInput, View } from 'react-native';
+import { Alert, BackHandler, Button, FlatList, Share, Text, TextInput, View } from 'react-native';
 import { addEntry, listEntries, reverseEntry } from '../db/ledger';
 import { toPaise } from '../utils/money';
+
 type Entry = { id: string; amount_paise: number; created_at: string; reverses_id: string | null };
 type Props = { id: string; name: string; onBack: () => void };
 
@@ -26,22 +27,23 @@ export default function CustomerDetail({ id, name, onBack }: Props) {
     return () => sub.remove();
   }, [onBack]);
 
- async function save(sign: 1 | -1) {
-  const paise = toPaise(amount);
-  if (paise === null) {
-    Alert.alert('Enter a valid amount, like 50 or 50.50');
-    return;
+  async function save(sign: 1 | -1) {
+    const paise = toPaise(amount);
+    if (paise === null) {
+      Alert.alert('Enter a valid amount, like 50 or 50.50');
+      return;
+    }
+    if (saving.current) return;
+    saving.current = true;
+    try {
+      await addEntry(db, id, sign * paise);
+      setAmount('');
+      await load();
+    } finally {
+      saving.current = false;
+    }
   }
-  if (saving.current) return;
-  saving.current = true;
-  try {
-    await addEntry(db, id, sign * paise);
-    setAmount('');
-    await load();
-  } finally {
-    saving.current = false;
-  }
-}
+
   function undo(item: Entry) {
     if (item.reverses_id || entries.some((e) => e.reverses_id === item.id)) {
       Alert.alert('This entry cannot be undone');
@@ -54,6 +56,12 @@ export default function CustomerDetail({ id, name, onBack }: Props) {
   }
 
   const balance = entries.reduce((sum, e) => sum + e.amount_paise, 0);
+
+  async function remind() {
+    await Share.share({
+      message: `Hello ${name}, your pending balance at our shop is Rs ${(balance / 100).toFixed(2)}. Please pay when convenient. Thank you.`,
+    });
+  }
 
   return (
     <View style={{ flex: 1, padding: 24, paddingTop: 64, backgroundColor: 'white', gap: 8 }}>
@@ -71,6 +79,7 @@ export default function CustomerDetail({ id, name, onBack }: Props) {
       />
       <Button title="Gave credit" onPress={() => save(1)} />
       <Button title="Got payment" onPress={() => save(-1)} />
+      {balance > 0 && <Button title="Send reminder" onPress={remind} />}
       <FlatList
         data={entries}
         keyExtractor={(e) => e.id}
