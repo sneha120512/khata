@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase';
 
 const box = { borderWidth: 1, borderColor: 'gray', padding: 10, color: 'black' };
 
-let current: Promise<void> | null = null; // only one sync at a time
+let current: Promise<void> | null = null;
 function syncOnce(db: SQLiteDatabase) {
   current ??= sync(db).finally(() => { current = null; });
   return current;
@@ -72,7 +72,24 @@ export default function Account({ onSynced, version }: Props) {
 
   return (
     <View style={{ marginVertical: 12, gap: 8 }}>
-      <TextInput value={email} onChangeText={setEmail} placeholder="Email" placeholderTextColor="gray"
-        autoCapitalize="none" keyboardType="email-address" style={box} />
-      <TextInput value={password} onChangeText={setPassword} placeholder="Password"
-        placeholderTextColor="gray" secureTextEntry style={box} />
+      <TextInput
+        value={email}
+        onChangeText={setEmail}
+        placeholder="Email"
+        placeholderTextColor="gray"
+        autoCapitalize="none"
+        keyboardType="email-address"
+        style={box}
+      />
+      <TextInput
+        value={password}
+        onChangeText={setPassword}
+        placeholder="Password"
+        placeholderTextColor="gray"
+        secureTextEntry
+        style={box}
+      />
+      <Button title="Sign in for backup" onPress={signIn} />
+    </View>
+  );
+}
